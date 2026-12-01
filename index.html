@@ -430,7 +430,8 @@ const dim=(y,m)=>new Date(y,m,0).getDate();
 const isNW=(d)=>isWE(d)||isHol(d)||!!tempHol[d];
 function fmt(h){const hh=Math.floor(h),mm=Math.round((h-hh)*60);return mm?`${hh}h ${String(mm).padStart(2,'0')}m`:`${hh}h`;}
 function getWD(){const a=[],t=dim(cY,cM);for(let d=1;d<=t;d++){const s=ds(cY,cM,d);if(!isNW(s))a.push(s);}return a;}
-function reqH(twds,rwds){let b=twds>=23?177:twds*dH;return b-(twds-rwds)*dH;}
+// 월 기준시간 = min(근무일×일근무시간, 주40h×달일수/7 내림) — 30일:171, 31일:177
+function reqH(twds,rwds,y,m){const cap=Math.floor(40*dim(y,m)/7);const b=Math.min(twds*dH,cap);return b-(twds-rwds)*dH;}
 function limH(y,m){const c=dim(y,m);return c===31?230:c===30?222:c===29?215:208;}
 
 // ── 차단휴가 ─────────────────────────────────────────────
@@ -589,7 +590,7 @@ function render(){
   document.getElementById('month-title').textContent=`${cY}년 ${MK[cM-1]}`;
   const wds=getWD();
   const rwds=wds.filter(d=>!leaves[d]);
-  const rh=reqH(wds.length,rwds.length);
+  const rh=reqH(wds.length,rwds.length,cY,cM);
   const lh=limH(cY,cM);
   const ah=rwds.reduce((s,d)=>s+(dailyH[d]!==undefined?Number(dailyH[d]):dH),0);
   const fd=rwds.filter(d=>dailyH[d]!==undefined).length;
